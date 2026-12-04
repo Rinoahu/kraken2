@@ -296,6 +296,12 @@ void CompactHashTable<Cell>::LoadTable(const char *filename, bool memory_mapping
     {
       errx(EX_DATAERR, "Capacity mismatch in %s, aborting", filename);
     }
+    // Prefault the whole table into the shared page cache. The non-mmap
+    // path below reads the table in bulk; the mmap path otherwise pays a
+    // major page fault per 4KB on every random lookup, which is orders of
+    // magnitude slower. Shared across all processes mapping this file.
+    // K2_MMAP_PREFAULT=0 disables; K2_MMAP_PREFAULT_THREADS=N tunes threads.
+    backing_file_.LoadFile();
     file_backed_ = true;
   }
   else {

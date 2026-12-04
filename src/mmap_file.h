@@ -30,6 +30,15 @@ namespace kraken2 {
     char *fptr();
     size_t filesize();
 
+    // Prefault the whole mapping into the page cache: issues an
+    // MADV_WILLNEED readahead hint, then has a team of threads touch one
+    // address per page so the kernel faults pages in concurrently. File-backed
+    // pages faulted this way live in the (shared) page cache, so all
+    // processes mapping the file benefit. Pages that cannot be held in RAM
+    // are the ones the kernel evicts (clean file pages are droppable), i.e.
+    // the cache keeps as much of the file as RAM allows. Enabled by default;
+    // set K2_MMAP_PREFAULT=0 to skip, K2_MMAP_PREFAULT_THREADS=N to override
+    // the thread count (default: OpenMP max threads, capped at 16).
     void LoadFile();
     void SyncFile();
     void CloseFile();
@@ -40,6 +49,8 @@ namespace kraken2 {
 
     bool valid_;
     int fd_;
+    int prot_flags_;
+    int map_flags_;
     char *fptr_;
     size_t filesize_;
   };

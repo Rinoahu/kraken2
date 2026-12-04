@@ -195,6 +195,10 @@ Taxonomy::Taxonomy(const char *filename, bool memory_mapping) {
 void Taxonomy::Init(const char *filename, bool memory_mapping) {
   if (memory_mapping) {
     taxonomy_data_file_.OpenFile(filename);
+    // Prefault taxonomy into the shared page cache (see MMapFile::LoadFile);
+    // it is small, but every classifier process on the host maps the same
+    // file and should not pay a fault per page.
+    taxonomy_data_file_.LoadFile();
     file_backed_ = true;
     char *ptr = taxonomy_data_file_.fptr();
     if (strncmp(FILE_MAGIC, ptr, strlen(FILE_MAGIC)) != 0) {
