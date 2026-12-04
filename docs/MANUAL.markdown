@@ -73,7 +73,15 @@ System Requirements
     to hold the database (primarily the hash table) in RAM.  While this
     can be accomplished with a ramdisk, Kraken 2 will by default load
     the database into process-local RAM; the `--memory-mapping` switch
-    to `kraken2`  will avoid doing so.  The default database size is 29 GB
+    to `kraken2`  will avoid doing so.  With `--memory-mapping`, the
+    database is mapped read-only with `MAP_SHARED` and proactively
+    prefaulted into the OS page cache when it is opened (all processes
+    on the host share those pages), so the database is loaded at most
+    once per host rather than per process, and as much of it as
+    available RAM allows stays resident.  Set `K2_MMAP_PREFAULT=0` to
+    disable the prefault, and `K2_MMAP_PREFAULT_THREADS=N` to tune the
+    number of threads used (default: OpenMP thread count, capped at
+    16).  The default database size is 29 GB
     (as of Jan. 2018), and you will need slightly more than that in
     RAM if you want to build the default database.
 
